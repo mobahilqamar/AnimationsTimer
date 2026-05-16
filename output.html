@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redezeit OBS Output</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .timer-wrap {
+      width: 620px;
+      height: 120px;
+      box-sizing: border-box;
+      border: 5px solid #b9823a;
+      border-radius: 26px;
+      background: #0b3a30;
+      box-shadow:
+        0 0 24px rgba(185, 130, 58, 0.45),
+        inset 0 0 25px rgba(255,255,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 0 28px;
+      color: #f6d38b;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition:
+        opacity 0.7s ease,
+        transform 0.7s ease,
+        background 0.25s linear;
+    }
+
+    .timer-wrap.hidden {
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+    }
+
+    .label-wrap {
+      width: 250px;
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+      text-align: left;
+    }
+
+    .label-top {
+      font-size: 36px;
+      font-weight: 800;
+      color: #f1c878;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .label-bottom {
+      font-size: 21px;
+      font-weight: 600;
+      margin-top: 5px;
+      color: #dcb56c;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .time {
+      width: 210px;
+      font-size: 64px;
+      font-weight: 900;
+      color: #f6d38b;
+      letter-spacing: 3px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time.blink {
+      animation: timeBlink 1s infinite;
+    }
+
+    @keyframes timeBlink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0.2; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="timerBox" class="timer-wrap">
+    <div class="label-wrap">
+      <div class="label-top">Redezeit</div>
+      <div id="labelBottom" class="label-bottom"></div>
+    </div>
+
+    <div id="time" class="time">02:00</div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="shared.js"></script>
+
+  <script>
+    const box = document.getElementById("timerBox");
+    const time = document.getElementById("time");
+    const labelBottom = document.getElementById("labelBottom");
+
+    let data = null;
+
+    timerRef.on("value", snapshot => {
+      data = snapshot.val();
+      render();
+    });
+
+    function render() {
+      if (!data) return;
+
+      const remaining = getRemainingSeconds(data);
+      const visible = data.visible !== false;
+
+      box.classList.toggle("hidden", !visible);
+
+      time.innerText = formatTime(remaining);
+      time.classList.remove("blink");
+
+      if (data.status === "running" && remaining > 0) {
+        labelBottom.innerText = "läuft";
+        box.style.background = "#0b3a30";
+
+        if (remaining <= 10) {
+          time.classList.add("blink");
+        }
+
+        return;
+      }
+
+      if (data.status === "running" && remaining <= 0) {
+        labelBottom.innerText = "überschritten";
+        box.style.background = "#8b1111";
+        time.classList.add("blink");
+        return;
+      }
+
+      labelBottom.innerText = "";
+      box.style.background = "#0b3a30";
+    }
+
+    setInterval(render, 300);
+  </script>
+</body>
+</html>
